@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bloom - NYU Hackathon Prototype</title>
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap');
+
+    body {
+        font-family: 'Nunito', sans-serif;
+        background-color: #f0f4f8;
+        margin: 0;
+        padding: 40px;
+        display: flex;
+        gap: 40px;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    /* --- PARENT DASHBOARD --- */
+    .parent-dashboard {
+        background: #ffffff;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+        padding: 30px;
+        width: 100%;
+        max-width: 750px;
+        border-top: 8px solid #2e7d32;
+        position: relative;
+    }
+
+    h2 { color: #2e7d32; margin-top: 0; display: flex; align-items: center; gap: 10px;}
+
+    .kid-selector { display: flex; gap: 15px; margin-bottom: 20px; align-items: center; }
+    .kid-selector label { font-weight: bold; color: #555; }
+    .kid-avatar {
+        width: 50px; height: 50px; background: #e0e0e0; border-radius: 12px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 24px; cursor: pointer; transition: 0.2s;
+    }
+    .kid-avatar.active { background: #2e7d32; color: white; box-shadow: 0 4px 10px rgba(46, 125, 50, 0.3); }
+
+    .preferences { background: #e8f5e9; padding: 15px; border-radius: 10px; margin-bottom: 25px; color: #2e7d32; font-weight: bold; display: flex; justify-content: space-between; align-items: center;}
+    
+    .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .card { border: 2px solid #e0e0e0; border-radius: 15px; padding: 20px; position: relative; transition: border-color 0.3s;}
+
+    .bar-chart { display: flex; align-items: flex-end; gap: 15px; height: 120px; margin-top: 20px; border-bottom: 2px solid #ccc; border-left: 2px solid #ccc; padding-left: 10px; }
+    .bar { width: 40px; border-radius: 5px 5px 0 0; text-align: center; color: white; font-size: 12px; font-weight: bold; padding-top: 5px; cursor: pointer; transition: opacity 0.2s, transform 0.2s; }
+    .bar:hover { opacity: 0.8; transform: scaleY(1.05); transform-origin: bottom;}
+    .bar-1 { height: 90px; background: #e1306c; } /* Insta */
+    .bar-2 { height: 60px; background: #000000; } /* TikTok */
+    .bar-3 { height: 30px; background: #5c6bc0; } /* Procreate */
+
+    .app-labels { display: flex; gap: 15px; margin-top: 10px; font-size: 12px; font-weight: bold; padding-left: 10px; }
+
+    .reward-btn { background: #ff9800; color: white; border: none; padding: 8px 15px; border-radius: 8px; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 5px; box-shadow: 0 4px 6px rgba(255, 152, 0, 0.3); transition: transform 0.1s;}
+    .reward-btn:active { transform: scale(0.95); }
+
+    .insights { margin-top: 20px; background: #f9f9f9; padding: 15px; border-radius: 10px; }
+    .btn-guide { background: #2e7d32; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; margin-top: 10px; width: 100%; font-family: inherit; font-weight: bold; transition: background 0.2s;}
+    .btn-guide:hover { background: #1b5e20; }
+
+    /* PARENT GUIDE MODAL */
+    .modal-overlay {
+        display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(255,255,255,0.95); border-radius: 20px; z-index: 10; padding: 30px; box-sizing: border-box;
+    }
+    .modal-content h3 { color: #2e7d32; margin-top: 0; font-size: 22px;}
+    .modal-close { position: absolute; top: 20px; right: 20px; background: none; border: none; font-size: 24px; cursor: pointer; color: #555;}
+    .guide-tip { background: #e8f5e9; padding: 12px; border-left: 4px solid #2e7d32; margin-bottom: 15px; border-radius: 0 8px 8px 0; font-size: 14px;}
+
+    /* --- CHILD APP --- */
+    .child-app {
+        width: 350px; height: 700px; background: #ffb74d; 
+        background: linear-gradient(180deg, #ffb74d 0%, #ff9800 100%);
+        border-radius: 40px; border: 12px solid #333; box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        display: flex; flex-direction: column; position: relative; overflow: hidden;
+    }
+
+    .app-header { padding: 25px 20px; display: flex; justify-content: space-between; align-items: center; }
+    .coin-balance { background: white; padding: 8px 15px; border-radius: 20px; font-weight: 800; font-size: 18px; color: #e65100; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: all 0.3s ease;}
+
+    /* AVATAR AREA */
+    .avatar-area { flex-grow: 1; display: flex; justify-content: center; align-items: center; position: relative; }
+    .avatar-container { position: relative; animation: bounce 3s ease-in-out infinite; width: 160px; height: 160px; display: flex; justify-content: center; align-items: center;}
+    
+    @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+
+    .pet-body { fill: #ffffff; stroke: #e65100; stroke-width: 6; }
+    .pet-eye { fill: #333; }
+    .pet-blush { fill: #ffccbc; }
+
+    /* Accessories */
+    .accessory { position: absolute; display: none; font-size: 60px; z-index: 5;}
+    #acc-crown { top: -45px; left: 50%; transform: translateX(-50%) rotate(10deg); font-size: 70px; }
+    #acc-glasses { top: 35px; left: 50%; transform: translateX(-50%); font-size: 75px; }
+    #acc-bowtie { bottom: -10px; left: 50%; transform: translateX(-50%); font-size: 60px; }
+
+    .shop-area { background: white; border-radius: 30px 30px 0 0; padding: 25px; box-shadow: 0 -10px 20px rgba(0,0,0,0.1); z-index: 10; position: relative;}
+    .shop-title { text-align: center; margin: 0 0 15px 0; color: #333; font-weight: 800; }
+    .shop-items { display: flex; justify-content: space-between; gap: 10px;}
+    
+    .item { background: #fff3e0; border: 2px solid #ffe0b2; border-radius: 15px; padding: 10px; text-align: center; flex: 1; cursor: pointer; transition: transform 0.1s, background 0.2s; user-select: none;}
+    .item:hover { transform: scale(1.05); background: #ffe0b2; }
+    .item:active { transform: scale(0.95); }
+    .item-icon { font-size: 35px; margin-bottom: 5px; }
+    .item-price { font-size: 14px; font-weight: bold; color: #e65100; }
+
+    .mood-check { position: absolute; bottom: 200px; left: 50%; transform: translateX(-50%); background: rgba(255, 255, 255, 0.95); padding: 12px 25px; border-radius: 20px; font-weight: 800; color: #333; box-shadow: 0 8px 15px rgba(0,0,0,0.15); cursor: pointer; text-align: center; width: 60%;}
+    .mood-check:hover { background: white; }
+
+</style>
+</head>
+<body>
+
+    <!-- PARENT DASHBOARD -->
+    <div class="parent-dashboard">
+        <h2>🌱 Bloom Dashboard <span style="font-size: 14px; font-weight: normal; color: #666; margin-left: auto;"></span></h2>
+        
+        <div class="kid-selector">
+            <label>Child:</label>
+            <div class="kid-avatar active">👧</div>
+            <div class="kid-avatar">👦</div>
+        </div>
+
+        <div class="preferences">
+            <div>Current Clinical Goal: <u>Encourage creative offline play</u> 🎨</div>
+            <button class="reward-btn" onclick="rewardOfflinePlay()">
+                Reward Offline Play (+50 🪙)
+            </button>
+        </div>
+
+        <div class="dashboard-grid">
+            <!-- Left Column: Usage & Insights -->
+            <div class="card">
+                <h3 style="margin-top:0;">Izzy's Weekly Activity:</h3>
+                <p style="font-size: 12px; color: #666; margin-top:-10px;">Click a bar to view clinical insights.</p>
+                <div class="bar-chart">
+                    <!-- Added onclick events to the bars -->
+                    <div class="bar bar-1" onclick="showAppDetails('insta')">1h</div>
+                    <div class="bar bar-2" onclick="showAppDetails('tiktok')">45m</div>
+                    <div class="bar bar-3" onclick="showAppDetails('procreate')">20m</div>
+                </div>
+                <div class="app-labels">
+                    <span>Insta</span>
+                    <span>TikTok</span>
+                    <span>Procreate</span>
+                </div>
+
+                <div class="insights">
+                    <strong>Algorithmic vs. Creative:</strong><br>
+                    Izzy has shown a 20% increase in creative app use this week! 
+                    <button class="btn-guide" onclick="toggleGuide()">💡 Pull up Clinical Parent Guide</button>
+                </div>
+            </div>
+
+            <!-- Right Column: App details (Dynamic) -->
+            <div class="card" id="app-detail-card" style="border-color: #000; border-width: 3px;">
+                <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 15px;">
+                    <div id="detail-icon-bg" style="width:40px; height:40px; background:#000; border-radius:10px; display:flex; align-items:center; justify-content:center; color:white; font-size: 20px;">🎵</div>
+                    <h3 id="detail-name" style="margin:0;">TikTok</h3>
+                </div>
+                <p id="detail-desc" style="font-size: 13px; color: #666; margin-top: -5px;">Short-form algorithmic video platform.</p>
+                
+                <div style="font-size: 14px; margin-bottom: 10px;">
+                    <strong>Dopamine Factor:</strong> <span id="detail-dopamine" style="color:#c62828; font-weight:bold;">Very High</span>
+                </div>
+                <div style="font-size: 14px; margin-bottom: 10px;">
+                    <strong>Mood Correlation:</strong> <span id="detail-mood">When Izzy uses this >1hr, her daily anxiety score increases by 15%.</span>
+                </div>
+                
+                <hr style="border: 0; border-top: 1px solid #eee; margin: 15px 0;">
+                
+                <div style="display: flex; align-items: center; justify-content: space-between;">
+                    <strong>Clinician Rec:</strong>
+                    <span id="detail-rec" style="font-size: 14px; color: #2e7d32; font-weight:bold;">Limit to 30m</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- PARENT GUIDE MODAL -->
+        <div class="modal-overlay" id="parent-guide-modal">
+            <button class="modal-close" onclick="toggleGuide()">✖</button>
+            <div class="modal-content">
+                <h3>🗣️ Conversation Starters</h3>
+                <p style="font-size: 14px; color: #555;">Instead of restricting screens through conflict, use our evidence-based clinical guide to bridge the gap with Izzy:</p>
+                <div class="guide-tip">
+                    <strong>1. The "Show Me" Approach:</strong><br>
+                    Instead of saying "Get off the iPad", say: <em>"I see you've been using Procreate a lot! Can you teach me how to draw something?"</em>
+                </div>
+                <div class="guide-tip">
+                    <strong>2. Co-Viewing Transition:</strong><br>
+                    Sit with Izzy for the last 5 minutes of her TikTok time. Watch 3 videos together, then transition to an offline activity.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CHILD APP -->
+    <div class="child-app">
+        <div class="app-header">
+            <div style="color: white; font-weight: 800; font-size: 22px;">🌱 Bloom</div>
+            <div class="coin-balance" id="coin-balance">
+                🪙 200
+            </div>
+        </div>
+
+        <div class="avatar-area">
+            <div class="avatar-container">
+                <!-- SVG Cute Pet -->
+                <svg width="140" height="140" viewBox="0 0 100 100">
+                    <circle cx="50" cy="50" r="45" class="pet-body" />
+                    <circle cx="35" cy="40" r="6" class="pet-eye" />
+                    <circle cx="65" cy="40" r="6" class="pet-eye" />
+                    <ellipse cx="20" cy="50" rx="8" ry="4" class="pet-blush" />
+                    <ellipse cx="80" cy="50" rx="8" ry="4" class="pet-blush" />
+                    <path d="M 35 60 Q 50 75 65 60" fill="none" stroke="#333" stroke-width="4" stroke-linecap="round"/>
+                </svg>
+
+                <div class="accessory" id="acc-crown">👑</div>
+                <div class="accessory" id="acc-glasses">🕶️</div>
+                <div class="accessory" id="acc-bowtie">🎀</div>
+            </div>
+        </div>
+
+        <div class="mood-check" onclick="alert('Mood logged: HAPPY! Data logged securely.')">
+            How are you feeling? 💭
+        </div>
+
+        <div class="shop-area">
+            <h3 class="shop-title">Spend Offline Coins</h3>
+            <div class="shop-items">
+                <div class="item" onclick="buyItem('glasses', 50)">
+                    <div class="item-icon">🕶️</div>
+                    <div class="item-price">50 C</div>
+                </div>
+                <div class="item" onclick="buyItem('bowtie', 100)">
+                    <div class="item-icon">🎀</div>
+                    <div class="item-price">100 C</div>
+                </div>
+                <div class="item" onclick="buyItem('crown', 70)">
+                    <div class="item-icon">👑</div>
+                    <div class="item-price">70 C</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT FOR INTERACTIVITY -->
+    <script>
+        // --- 1. App Data for Interactive Bar Chart ---
+        const appDatabase = {
+            'insta': {
+                name: 'Instagram', icon: '📷', color: '#e1306c',
+                desc: 'Image and video sharing social network.',
+                dopamine: 'High', dopColor: '#e65100',
+                mood: 'Izzy reports feeling 10% more self-conscious after 45m of use.',
+                rec: 'Limit to 30m, co-view'
+            },
+            'tiktok': {
+                name: 'TikTok', icon: '🎵', color: '#000000',
+                desc: 'Short-form algorithmic video platform.',
+                dopamine: 'Very High', dopColor: '#c62828',
+                mood: 'When Izzy uses this >1hr, her daily anxiety score increases by 15%.',
+                rec: 'Limit to 30m'
+            },
+            'procreate': {
+                name: 'Procreate', icon: '🎨', color: '#5c6bc0',
+                desc: 'Digital illustration and painting app.',
+                dopamine: 'Moderate (Flow State)', dopColor: '#2e7d32',
+                mood: 'Izzy reports feeling "proud" and "calm" after use.',
+                rec: 'Encourage use! (Up to 2hrs)'
+            }
+        };
+
+        function showAppDetails(appId) {
+            const data = appDatabase[appId];
+            
+            // Update the DOM elements in the right card
+            document.getElementById('detail-name').innerText = data.name;
+            document.getElementById('detail-icon-bg').innerText = data.icon;
+            document.getElementById('detail-icon-bg').style.background = data.color;
+            document.getElementById('app-detail-card').style.borderColor = data.color;
+            
+            document.getElementById('detail-desc').innerText = data.desc;
+            
+            const dopEl = document.getElementById('detail-dopamine');
+            dopEl.innerText = data.dopamine;
+            dopEl.style.color = data.dopColor;
+            
+            document.getElementById('detail-mood').innerText = data.mood;
+            document.getElementById('detail-rec').innerText = data.rec;
+        }
+
+        // --- 2. Parent Sending Coins Logic ---
+        let currentCoins = 200;
+
+        function rewardOfflinePlay() {
+            currentCoins += 50;
+            updateCoinDisplay(true);
+            alert("Success! +50 Coins sent to Izzy's Bloom app for positive offline play.");
+        }
+
+        // --- 3. Child Buying Items Logic ---
+        function buyItem(itemType, cost) {
+            const accessoryEl = document.getElementById('acc-' + itemType);
+
+            if (accessoryEl.style.display === 'block') {
+                alert("Bloom Buddy is already wearing that!");
+                return;
+            }
+
+            if (currentCoins >= cost) {
+                currentCoins -= cost;
+                updateCoinDisplay(false);
+                accessoryEl.style.display = 'block';
+            } else {
+                alert("Not enough coins! Spend more time playing outside to earn Bloom Coins.");
+            }
+        }
+
+        function updateCoinDisplay(isPositive) {
+            const balanceEl = document.getElementById('coin-balance');
+            balanceEl.innerHTML = `🪙 ${currentCoins}`;
+            
+            // Visual feedback animation
+            balanceEl.style.transform = 'scale(1.2)';
+            balanceEl.style.color = isPositive ? '#2e7d32' : '#e65100'; // Green if adding, Orange if spending
+            
+            setTimeout(() => { 
+                balanceEl.style.transform = 'scale(1)'; 
+                balanceEl.style.color = '#e65100'; 
+            }, 400);
+        }
+
+        // --- 4. Parent Guide Toggle ---
+        function toggleGuide() {
+            const modal = document.getElementById('parent-guide-modal');
+            modal.style.display = (modal.style.display === 'block') ? 'none' : 'block';
+        }
+    </script>
+
+</body>
+</html>
